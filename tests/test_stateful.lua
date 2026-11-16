@@ -53,6 +53,8 @@ end
 function TestStateful:testCounterIncrementsByStep()
     local counterId = self.graph:AddNode("std.counter", { step = 5, start = 10 })
     self:pulse(counterId, "in")
+    luaunit.assertEquals(self.graph:GetLastValue(counterId, "count"), 10)
+    self:pulse(counterId, "in")
     luaunit.assertEquals(self.graph:GetLastValue(counterId, "count"), 15)
     self:pulse(counterId, "in")
     luaunit.assertEquals(self.graph:GetLastValue(counterId, "count"), 20)
@@ -61,22 +63,30 @@ end
 function TestStateful:testCounterDefaultsStepOneStartZero()
     local counterId = self.graph:AddNode("std.counter")
     self:pulse(counterId, "in")
+    luaunit.assertEquals(self.graph:GetLastValue(counterId, "count"), 0)
+    self:pulse(counterId, "in")
     self:pulse(counterId, "in")
     self:pulse(counterId, "in")
     luaunit.assertEquals(self.graph:GetLastValue(counterId, "count"), 3)
 end
 
-function TestStateful:testCounterResetRestoresStartAndFiresNothing()
+function TestStateful:testCounterResetRestoresStartAndFiresOut()
     local counterId = self.graph:AddNode("std.counter", { start = 100 })
     local markId = self.graph:AddNode("fixture.mark")
     self.graph:Connect(counterId, "out", markId, "in")
 
-    self:pulse(counterId, "in")   -- 101, fires out
-    self:pulse(counterId, "reset")
-    luaunit.assertEquals(#self.log, 1)  -- reset did not fire out
-
-    self:pulse(counterId, "in")   -- back to 101
+    self:pulse(counterId, "in") -- 100
+    self:pulse(counterId, "in") -- 101
     luaunit.assertEquals(self.graph:GetLastValue(counterId, "count"), 101)
+    luaunit.assertEquals(#self.log, 2)
+
+    self:pulse(counterId, "reset") -- 100, fires out
+    luaunit.assertEquals(self.graph:GetLastValue(counterId, "count"), 100)
+    luaunit.assertEquals(#self.log, 3)
+
+    self:pulse(counterId, "in") -- 101
+    luaunit.assertEquals(self.graph:GetLastValue(counterId, "count"), 101)
+    luaunit.assertEquals(#self.log, 4)
 end
 
 function TestStateful:testCounterFiresOutOnIncrement()

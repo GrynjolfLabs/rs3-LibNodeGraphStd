@@ -6,29 +6,26 @@
 local M = {}
 
 function M.Register(registry)
-    -- Counts execution signals. `in` adds `step` and fires `out` with the new `count`;
-    -- `reset` restores `count` to `start` and fires nothing.
+    -- Counts execution signals. The first run writes `start` and fires `out`; later
+    -- `in` adds `step`. `reset` restores `start` and fires `out`.
     registry:RegisterNodeType("std.counter", {
         category = "stateful",
         displayName = "Counter",
         pins = {
-            { name = "in", kind = "exec", direction = "in" },
+            { name = "in",    kind = "exec", direction = "in" },
             { name = "reset", kind = "exec", direction = "in", terminates = true },
-            { name = "step", kind = "data", direction = "in", dataType = "number", default = 1 },
-            { name = "start", kind = "data", direction = "in", dataType = "number", default = 0 },
-            { name = "out", kind = "exec", direction = "out" },
+            { name = "step",  kind = "data", direction = "in",  dataType = "number", default = 1 },
+            { name = "start", kind = "data", direction = "in",  dataType = "number", default = 0 },
+            { name = "out",   kind = "exec", direction = "out" },
             { name = "count", kind = "data", direction = "out", dataType = "number" },
         },
         run = function(ctx)
             local state = ctx.state
-            if state.count == nil then
+            if state.count == nil or ctx.exec == "reset" then
                 state.count = ctx:In("start")
+            elseif ctx.exec == "in" then
+                state.count = state.count + ctx:In("step")
             end
-            if ctx.exec == "reset" then
-                state.count = ctx:In("start")
-                return
-            end
-            state.count = state.count + ctx:In("step")
             ctx:Out("count", state.count)
             ctx:Fire("out")
         end,
@@ -40,10 +37,10 @@ function M.Register(registry)
         category = "stateful",
         displayName = "Do Once",
         pins = {
-            { name = "in", kind = "exec", direction = "in" },
-            { name = "reset", kind = "exec", direction = "in", terminates = true },
+            { name = "in",          kind = "exec", direction = "in" },
+            { name = "reset",       kind = "exec", direction = "in", terminates = true },
             { name = "startClosed", kind = "data", direction = "in", dataType = "bool", default = false },
-            { name = "out", kind = "exec", direction = "out" },
+            { name = "out",         kind = "exec", direction = "out" },
         },
         run = function(ctx)
             local state = ctx.state
@@ -68,12 +65,12 @@ function M.Register(registry)
         category = "stateful",
         displayName = "Gate",
         pins = {
-            { name = "in", kind = "exec", direction = "in" },
-            { name = "open", kind = "exec", direction = "in", terminates = true },
-            { name = "close", kind = "exec", direction = "in", terminates = true },
-            { name = "toggle", kind = "exec", direction = "in", terminates = true },
+            { name = "in",          kind = "exec", direction = "in" },
+            { name = "open",        kind = "exec", direction = "in", terminates = true },
+            { name = "close",       kind = "exec", direction = "in", terminates = true },
+            { name = "toggle",      kind = "exec", direction = "in", terminates = true },
             { name = "startClosed", kind = "data", direction = "in", dataType = "bool", default = true },
-            { name = "out", kind = "exec", direction = "out" },
+            { name = "out",         kind = "exec", direction = "out" },
         },
         run = function(ctx)
             local state = ctx.state
@@ -99,9 +96,9 @@ function M.Register(registry)
         category = "stateful",
         displayName = "FlipFlop",
         pins = {
-            { name = "in", kind = "exec", direction = "in" },
-            { name = "a", kind = "exec", direction = "out" },
-            { name = "b", kind = "exec", direction = "out" },
+            { name = "in",  kind = "exec", direction = "in" },
+            { name = "a",   kind = "exec", direction = "out" },
+            { name = "b",   kind = "exec", direction = "out" },
             { name = "isA", kind = "data", direction = "out", dataType = "bool" },
         },
         run = function(ctx)
